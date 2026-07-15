@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   AreaChart,
   Area,
@@ -6,13 +7,14 @@ import {
   Tooltip,
   ResponsiveContainer,
   ReferenceLine,
+  ReferenceDot,
 } from "recharts";
 import type { WindHistory } from "../types";
 
 interface ChartPoint {
   time: number;
-  wind: number;
-  gust: number;
+  wind: number | null;
+  gust: number | null;
   label: string;
 }
 
@@ -32,8 +34,8 @@ export function WindChart({ history }: { history: WindHistory }) {
 
   const data: ChartPoint[] = allTimestamps.map((ts) => ({
     time: ts,
-    wind: windMap.get(ts) ?? 0,
-    gust: gustMap.get(ts) ?? 0,
+    wind: windMap.get(ts) ?? null,
+    gust: gustMap.get(ts) ?? null,
     label: formatTime(ts),
   }));
 
@@ -44,33 +46,26 @@ export function WindChart({ history }: { history: WindHistory }) {
   );
 
   // Current time reference line
-  const now = Date.now();
+  const [now] = useState(() => Date.now());
+  const latest = data[data.length - 1];
 
   return (
-    <div className="card">
-      <div className="card-label">Ultimas 12 horas</div>
-      <div
-        style={{
-          height: 200,
-          borderRadius: 8,
-          overflow: "hidden",
-          background: "var(--bg-card-alt)",
-        }}
-      >
-        <ResponsiveContainer width="100%" height="100%">
+    <section className="card chart-card">
+      <div className="chart-heading">
+        <h2>Evolución del viento <span>· 12 h</span></h2>
+        <div className="chart-legend" aria-label="Leyenda">
+          <span className="wind-key">Wind (kn)</span>
+          <span className="gust-key">Gust (kn)</span>
+        </div>
+      </div>
+      <div className="wind-chart-container">
+        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 340, height: 245 }}>
           <AreaChart
             data={data}
-            margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+            margin={{ top: 12, right: 12, left: -18, bottom: 0 }}
           >
             <defs>
-              <linearGradient id="windGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#0284c7" stopOpacity={0.25} />
-                <stop offset="100%" stopColor="#0284c7" stopOpacity={0.03} />
-              </linearGradient>
-              <linearGradient id="gustGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#d97706" stopOpacity={0.2} />
-                <stop offset="100%" stopColor="#d97706" stopOpacity={0.03} />
-              </linearGradient>
+              <linearGradient id="windGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#078bd3" stopOpacity={0.12} /><stop offset="100%" stopColor="#078bd3" stopOpacity={0} /></linearGradient>
             </defs>
             <XAxis
               dataKey="time"
@@ -78,7 +73,7 @@ export function WindChart({ history }: { history: WindHistory }) {
               ticks={data
                 .filter((_, i) => labelIndices.has(i))
                 .map((d) => d.time)}
-              tick={{ fill: "#718096", fontSize: 11 }}
+              tick={{ fill: "#64748b", fontSize: 11 }}
               axisLine={false}
               tickLine={false}
             />
@@ -87,14 +82,15 @@ export function WindChart({ history }: { history: WindHistory }) {
               axisLine={false}
               tickLine={false}
               domain={[0, "auto"]}
+              width={38}
             />
             <Tooltip
               contentStyle={{
-                background: "#ffffff",
-                border: "1px solid #e2e8f0",
-                borderRadius: 8,
+                background: "#071a3a",
+                border: "none",
+                borderRadius: 10,
                 fontSize: 14,
-                color: "#1a202c",
+                color: "#ffffff",
               }}
               labelFormatter={(label) => formatTime(label as number)}
               formatter={(value, name) => [
@@ -105,17 +101,20 @@ export function WindChart({ history }: { history: WindHistory }) {
             <Area
               type="monotone"
               dataKey="gust"
-              stroke="#d97706"
+              stroke="#f28b00"
               strokeWidth={2.5}
-              strokeOpacity={0.85}
-              fill="url(#gustGrad)"
+              fill="none"
+              connectNulls
+              isAnimationActive={false}
             />
             <Area
               type="monotone"
               dataKey="wind"
-              stroke="#0284c7"
+              stroke="#078bd3"
               strokeWidth={3}
               fill="url(#windGrad)"
+              connectNulls
+              isAnimationActive={false}
             />
             {now >= data[0]?.time && now <= data[data.length - 1]?.time && (
               <ReferenceLine
@@ -125,46 +124,15 @@ export function WindChart({ history }: { history: WindHistory }) {
                 strokeOpacity={0.4}
               />
             )}
+            {latest?.wind != null && (
+              <ReferenceDot x={latest.time} y={latest.wind} r={5} fill="#078bd3" stroke="#dff4ff" strokeWidth={4} />
+            )}
+            {latest?.gust != null && (
+              <ReferenceDot x={latest.time} y={latest.gust} r={5} fill="#f28b00" stroke="#fff1dc" strokeWidth={4} />
+            )}
           </AreaChart>
         </ResponsiveContainer>
       </div>
-      <div
-        style={{
-          display: "flex",
-          gap: 16,
-          marginTop: 10,
-          fontSize: 12,
-          color: "var(--text-secondary)",
-        }}
-      >
-        <span>
-          <span
-            style={{
-              display: "inline-block",
-              width: 8,
-              height: 8,
-              borderRadius: "50%",
-              background: "var(--accent-cyan)",
-              marginRight: 5,
-            }}
-          />
-          Wind
-        </span>
-        <span>
-          <span
-            style={{
-              display: "inline-block",
-              width: 8,
-              height: 8,
-              borderRadius: "50%",
-              background: "var(--accent-orange)",
-              opacity: 0.6,
-              marginRight: 5,
-            }}
-          />
-          Gust
-        </span>
-      </div>
-    </div>
+    </section>
   );
 }

@@ -5,6 +5,19 @@ import { WindHero } from "./WindHero";
 import { WindChart } from "./WindChart";
 import { TideSection } from "./TideSection";
 import { LastUpdated } from "./LastUpdated";
+import type { TideEvent } from "../types";
+
+function nextTideEvent(events?: TideEvent[]) {
+  if (!events) return null;
+  const now = new Date();
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  return (
+    events.find((event) => {
+      const [hours, minutes] = event.time.split(":").map(Number);
+      return hours * 60 + minutes >= nowMinutes;
+    }) ?? events[0]
+  );
+}
 
 export function Dashboard() {
   const wind = useWindData();
@@ -42,6 +55,8 @@ export function Dashboard() {
   }, [pullDistance, refreshing, wind, tide]);
 
   const isLoading = wind.loading || tide.loading;
+  const nextTide = nextTideEvent(tide.data?.events);
+  const latestCachedAt = wind.data?.cached_at ?? tide.data?.cached_at;
 
   return (
     <div
@@ -53,48 +68,35 @@ export function Dashboard() {
         transition: pullDistance === 0 ? "transform 0.3s ease" : undefined,
       }}
     >
-      {/* Header */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          padding: "16px 0 8px",
-        }}
-      >
+      <header className="app-header">
         <div>
-          <h1
-            style={{
-              fontSize: 20,
-              fontWeight: 700,
-              letterSpacing: -0.5,
-              margin: 0,
-            }}
-          >
+          <h1>
             Gaucho<span style={{ color: "var(--accent-cyan)" }}>Wind</span>
           </h1>
-          <div
-            style={{
-              fontSize: 13,
-              color: "var(--text-secondary)",
-              fontWeight: 400,
-            }}
-          >
-            Baglispot
-          </div>
+          <div className="spot-name">Baglispot</div>
+          {latestCachedAt && (
+            <LastUpdated
+              cachedAt={latestCachedAt}
+              offline={Boolean(wind.error || tide.error)}
+            />
+          )}
         </div>
-        {isLoading && (
-          <div
-            style={{
-              fontSize: 11,
-              color: "var(--text-muted)",
-              animation: "pulse 1.5s infinite",
-            }}
-          >
-            cargando...
-          </div>
-        )}
-      </div>
+        <button
+          className={`refresh-button${isLoading || refreshing ? " is-loading" : ""}`}
+          type="button"
+          aria-label="Actualizar viento y marea"
+          disabled={isLoading || refreshing}
+          onClick={async () => {
+            setRefreshing(true);
+            await Promise.all([wind.refetch(), tide.refetch()]);
+            setRefreshing(false);
+          }}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 6v5h-5M4 18v-5h5M18.5 9a7 7 0 0 0-11.7-2.6L4 9m16 6-2.8 2.6A7 7 0 0 1 5.5 15" />
+          </svg>
+        </button>
+      </header>
 
       {/* Pull indicator */}
       {pullDistance > 10 && (
@@ -129,12 +131,29 @@ export function Dashboard() {
         </div>
       )}
 
-      {/* Wind Hero */}
       {wind.data && (
-        <>
-          <WindHero data={wind.data.current} />
-          <LastUpdated cachedAt={wind.data.cached_at} />
-        </>
+        <WindHero data={wind.data.current} />
+      )}
+
+      {tide.data && nextTide && (
+        <section className="tide-summary" aria-label="Resumen de marea">
+          <div className="tide-summary-icon" aria-hidden="true">
+            <span>{tide.data.current_trend === "rising" ? "↑" : "↓"}</span>
+            <svg viewBox="0 0 32 12">
+              <path d="M1 3c4-3 7 3 11 0s7 3 11 0 7 0 8 1M1 9c4-3 7 3 11 0s7 3 11 0 7 0 8 1" />
+            </svg>
+          </div>
+          <div className="tide-summary-copy">
+            <strong>
+              Marea {tide.data.current_trend === "rising" ? "subiendo" : "bajando"}
+            </strong>
+            <span>Próxima {nextTide.type === "high" ? "plea" : "baja"}</span>
+          </div>
+          <div className="tide-summary-value">
+            <strong>{nextTide.time}</strong>
+            <span>{nextTide.height_m.toFixed(2)} m</span>
+          </div>
+        </section>
       )}
 
       {/* Wind Chart */}
@@ -143,16 +162,7 @@ export function Dashboard() {
       {/* Tide */}
       {tide.data && <TideSection data={tide.data} />}
 
-      {/* Pull hint at bottom */}
-      <div
-        style={{
-          textAlign: "center",
-          fontSize: 11,
-          color: "var(--text-muted)",
-          padding: "16px 0 4px",
-          letterSpacing: 0.5,
-        }}
-      >
+      <div className="pull-hint">
         ↓ arrastra para actualizar
       </div>
     </div>

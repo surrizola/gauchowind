@@ -6,6 +6,7 @@ import {
   Tooltip,
   ResponsiveContainer,
   ReferenceLine,
+  ReferenceDot,
 } from "recharts";
 import type { TideResponse } from "../types";
 
@@ -20,30 +21,36 @@ export function TideSection({ data }: { data: TideResponse }) {
 
   const now = new Date();
   const nowHour = now.getHours() + now.getMinutes() / 60;
+  const eventPoints = data.events.map((event) => {
+    const [hours, minutes] = event.time.split(":").map(Number);
+    return { ...event, hour: hours + minutes / 60 };
+  });
 
   return (
-    <div className="card">
-      <div className="card-label">Marea hoy</div>
+    <section className="card chart-card tide-card">
+      <div className="chart-heading">
+        <h2>Marea de hoy</h2>
+      </div>
 
       {/* Tide curve chart */}
       <div
         style={{
-          height: 140,
+          height: 210,
           borderRadius: 8,
           overflow: "hidden",
-          background: "var(--bg-card-alt)",
+          background: "linear-gradient(180deg, #f5fbff 0%, #ffffff 100%)",
           marginBottom: 14,
         }}
       >
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 340, height: 210 }}>
           <AreaChart
             data={curveData}
             margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
           >
             <defs>
               <linearGradient id="tideGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#0088aa" stopOpacity={0.15} />
-                <stop offset="100%" stopColor="#0088aa" stopOpacity={0.02} />
+                <stop offset="0%" stopColor="#0b70c9" stopOpacity={0.32} />
+                <stop offset="100%" stopColor="#0b70c9" stopOpacity={0.04} />
               </linearGradient>
             </defs>
             <XAxis
@@ -67,8 +74,8 @@ export function TideSection({ data }: { data: TideResponse }) {
             />
             <Tooltip
               contentStyle={{
-                background: "#131829",
-                border: "1px solid #1e2a42",
+                background: "#071a3a",
+                border: "none",
                 borderRadius: 8,
                 fontSize: 12,
               }}
@@ -84,8 +91,9 @@ export function TideSection({ data }: { data: TideResponse }) {
               type="monotone"
               dataKey="height"
               stroke="#0088aa"
-              strokeWidth={2}
+              strokeWidth={3}
               fill="url(#tideGrad)"
+              isAnimationActive={false}
             />
             <ReferenceLine
               x={nowHour}
@@ -93,12 +101,24 @@ export function TideSection({ data }: { data: TideResponse }) {
               strokeDasharray="3 3"
               strokeOpacity={0.5}
             />
+            {eventPoints.map((event) => (
+              <ReferenceDot
+                key={`${event.type}-${event.time}`}
+                x={event.hour}
+                y={event.height_m}
+                r={5}
+                fill={event.type === "high" ? "#0b70c9" : "#f28b00"}
+                stroke="#ffffff"
+                strokeWidth={2}
+              />
+            ))}
           </AreaChart>
         </ResponsiveContainer>
       </div>
 
       {/* Tide events grid */}
       <div
+        className="tide-events"
         style={{
           display: "grid",
           gridTemplateColumns: "1fr 1fr",
@@ -165,6 +185,6 @@ export function TideSection({ data }: { data: TideResponse }) {
         {data.current_trend === "rising" ? "↑" : "↓"} Marea{" "}
         {data.current_trend === "rising" ? "subiendo" : "bajando"}
       </div>
-    </div>
+    </section>
   );
 }

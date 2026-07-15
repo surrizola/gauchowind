@@ -1,10 +1,9 @@
 import type { WindCurrent } from "../types";
 
-const CX = 130;
-const CY = 130;
-const RING_IN = 83;
-const RING_OUT = 97;
-const INNER_R = 75;
+const CX = 90;
+const CY = 90;
+const RING_IN = 62;
+const RING_OUT = 72;
 
 function activeTick(tickAngle: number, windDir: number): boolean {
   let diff = ((tickAngle - windDir) % 360 + 360) % 360;
@@ -13,39 +12,40 @@ function activeTick(tickAngle: number, windDir: number): boolean {
 }
 
 export function WindHero({ data }: { data: WindCurrent }) {
+  const trendLabel = {
+    rising: "Subiendo",
+    falling: "Bajando",
+    steady: "Estable",
+  }[data.trend];
+
+  const trendArrow = data.trend === "rising" ? "↗" : data.trend === "falling" ? "↘" : "→";
+
   return (
-    <div className="card" style={{ padding: "20px 16px 16px" }}>
-      <div className="card-label">Viento ahora</div>
-      <svg
-        viewBox="0 0 260 260"
-        width="100%"
-        style={{ display: "block", maxWidth: 300, margin: "0 auto" }}
-      >
-        {/* Cardinal labels */}
-        <text x={CX} y={16} textAnchor="middle" fontSize={20} fontWeight={700} fill="#1a202c">N</text>
-        <text x={CX} y={255} textAnchor="middle" fontSize={20} fontWeight={700} fill="#1a202c">S</text>
-        <text x={255} y={135} textAnchor="middle" fontSize={20} fontWeight={700} fill="#1a202c">E</text>
-        <text x={5}   y={135} textAnchor="middle" fontSize={20} fontWeight={700} fill="#1a202c">O</text>
+    <section className="wind-hero" aria-label="Viento actual">
+      <div className="wind-readings">
+        <div className="wind-reading">
+          <span className="reading-label">Wind</span>
+          <div><strong>{data.speed.toFixed(1)}</strong><span>kn</span></div>
+        </div>
+        <div className="reading-divider" />
+        <div className="wind-reading gust-reading">
+          <span className="reading-label">Gust</span>
+          <div><strong>{data.gust.toFixed(1)}</strong><span>kn</span></div>
+        </div>
+        <div className={`trend-badge trend-${data.trend}`}>
+          <span aria-hidden="true">{trendArrow}</span> {trendLabel}
+        </div>
+      </div>
 
-        {/* Intercardinal labels */}
-        <text x={207} y={40}  textAnchor="middle" fontSize={12} fontWeight={500} fill="#a0aec0">NE</text>
-        <text x={207} y={223} textAnchor="middle" fontSize={12} fontWeight={500} fill="#a0aec0">SE</text>
-        <text x={53}  y={223} textAnchor="middle" fontSize={12} fontWeight={500} fill="#a0aec0">SO</text>
-        <text x={53}  y={40}  textAnchor="middle" fontSize={12} fontWeight={500} fill="#a0aec0">NO</text>
+      <div className="compass-wrap">
+        <svg viewBox="0 0 180 180" role="img" aria-label={`Dirección ${data.direction_cardinal}, ${data.direction_degrees} grados`}>
+          <circle cx={CX} cy={CY} r={RING_OUT + 4} fill="rgba(3, 21, 54, .24)" stroke="#2871b9" strokeWidth={1.5} />
+          <line x1={CX} y1={20} x2={CX} y2={160} stroke="rgba(148, 190, 232, .22)" />
+          <line x1={20} y1={CY} x2={160} y2={CY} stroke="rgba(148, 190, 232, .22)" />
 
-        {/* Compass disc background */}
-        <circle cx={CX} cy={CY} r={RING_OUT + 4} fill="#f1f5f9" stroke="#e2e8f0" strokeWidth={1} />
-
-        {/* Axis spokes (cardinal only, subtle) */}
-        <line x1={CX} y1={CY - RING_OUT - 4} x2={CX} y2={22}  stroke="#dde3eb" strokeWidth={0.8} />
-        <line x1={CX} y1={CY + RING_OUT + 4} x2={CX} y2={238} stroke="#dde3eb" strokeWidth={0.8} />
-        <line x1={CY - RING_OUT - 4} y1={CY} x2={22}  y2={CY} stroke="#dde3eb" strokeWidth={0.8} />
-        <line x1={CY + RING_OUT + 4} y1={CY} x2={238} y2={CY} stroke="#dde3eb" strokeWidth={0.8} />
-
-        {/* Segmented ring — 60 ticks, active sector highlights wind source */}
-        {Array.from({ length: 60 }, (_, i) => {
-          const angle = i * 6;
-          const rad = ((angle - 90) * Math.PI) / 180;
+          {Array.from({ length: 60 }, (_, i) => {
+            const angle = i * 6;
+            const rad = ((angle - 90) * Math.PI) / 180;
           const active = activeTick(angle, data.direction_degrees);
           return (
             <line
@@ -54,54 +54,35 @@ export function WindHero({ data }: { data: WindCurrent }) {
               y1={CY + RING_IN * Math.sin(rad)}
               x2={CX + RING_OUT * Math.cos(rad)}
               y2={CY + RING_OUT * Math.sin(rad)}
-              stroke={active ? "#a8d700" : "#cbd5e0"}
-              strokeWidth={3.5}
+              stroke={active ? "#c7f523" : "rgba(151, 190, 228, .5)"}
+              strokeWidth={2.8}
               strokeLinecap="round"
             />
           );
         })}
 
-        {/* Inner white circle */}
-        <circle cx={CX} cy={CY} r={INNER_R} fill="#ffffff" stroke="#e2e8f0" strokeWidth={0.8} />
+          <text x={CX} y={12} textAnchor="middle" className="compass-cardinal">N</text>
+          <text x={CX} y={177} textAnchor="middle" className="compass-cardinal">S</text>
+          <text x={174} y={96} textAnchor="middle" className="compass-cardinal">E</text>
+          <text x={6} y={96} textAnchor="middle" className="compass-cardinal">O</text>
+          <text x={145} y={36} textAnchor="middle" className="compass-intercardinal">NE</text>
+          <text x={145} y={151} textAnchor="middle" className="compass-intercardinal">SE</text>
+          <text x={35} y={151} textAnchor="middle" className="compass-intercardinal">SO</text>
+          <text x={35} y={36} textAnchor="middle" className="compass-intercardinal">NO</text>
 
-        {/* Subtle inner cross */}
-        <line x1={CX} y1={CY - INNER_R + 4} x2={CX} y2={CY + INNER_R - 4} stroke="#eef0f3" strokeWidth={0.8} />
-        <line x1={CX - INNER_R + 4} y1={CY} x2={CX + INNER_R - 4} y2={CY} stroke="#eef0f3" strokeWidth={0.8} />
-
-        {/* Direction triangle — rotates to where wind comes FROM */}
-        <g transform={`rotate(${data.direction_degrees}, ${CX}, ${CY})`}>
+          <g transform={`rotate(${data.direction_degrees}, ${CX}, ${CY})`}>
           <polygon
-            points={`${CX},${CY - 73} ${CX - 16},${CY - 107} ${CX + 16},${CY - 107}`}
-            fill="#e53e3e"
+              points={`${CX},${CY - 58} ${CX - 11},${CY - 80} ${CX + 11},${CY - 80}`}
+              fill="#c7f523"
+              stroke="#061a38"
+              strokeWidth={1}
           />
         </g>
-
-        {/* Direction label */}
-        <text x={CX} y={109} textAnchor="middle" fontSize={13} fontWeight={600} fill="#718096">
-          {data.direction_cardinal} {data.direction_degrees}°
-        </text>
-
-        {/* Wind speed row — flag icon + value + unit */}
-        <g transform="translate(93, 115)">
-          <line x1={0} y1={0} x2={0} y2={14} stroke="#718096" strokeWidth={1.5} strokeLinecap="round" />
-          <polygon points="0,0 12,4 0,8" fill="#718096" />
-        </g>
-        <text x={109} y={129} textAnchor="start" fontSize={24} fontWeight={800} fill="#1a202c">
-          {data.speed.toFixed(1)}
-        </text>
-        <text x={170} y={129} textAnchor="start" fontSize={13} fontWeight={700} fill="#2563eb">kn</text>
-
-        {/* Gust speed row — wavy icon + value + unit */}
-        <g transform="translate(93, 138)">
-          <path d="M0,2 Q3,-1 6,2 Q9,5 12,2"   stroke="#718096" strokeWidth={1.5} fill="none" strokeLinecap="round" />
-          <path d="M0,7 Q3,4 6,7 Q9,10 12,7"    stroke="#718096" strokeWidth={1.5} fill="none" strokeLinecap="round" />
-          <path d="M2,12 Q5,9 8,12"              stroke="#718096" strokeWidth={1.5} fill="none" strokeLinecap="round" />
-        </g>
-        <text x={109} y={153} textAnchor="start" fontSize={24} fontWeight={800} fill="#1a202c">
-          {data.gust.toFixed(1)}
-        </text>
-        <text x={170} y={153} textAnchor="start" fontSize={13} fontWeight={700} fill="#2563eb">kn</text>
-      </svg>
-    </div>
+          <text x={CX} y={84} textAnchor="middle" className="compass-direction">
+            {data.direction_cardinal} · {data.direction_degrees}°
+          </text>
+        </svg>
+      </div>
+    </section>
   );
 }
